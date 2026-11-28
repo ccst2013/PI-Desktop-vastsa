@@ -1,3 +1,4 @@
+import { ConnectionSection } from "../features/ssh-terminal/ConnectionSection";
 import { RemoteProjectGroups } from "./remote/RemoteProjectGroups";
 import { groupRemoteProjectSessions } from "../lib/remote-project-catalog";
 import { compareProjectGroups } from "../lib/project-order";
@@ -2763,9 +2764,6 @@ export function Sidebar({
               )}
               {remoteProjectGroups.length > 0 ? (
                 <>
-                  {/* Host-owned groups read as their own section, the same way
-                      the retained project list does, instead of trailing it
-                      unlabelled. */}
                   <div className="sidebar-list-subheader" data-sidebar-section="remote">
                     <span className="sidebar-list-label">
                       {t("nav.remoteProjects", { defaultValue: "Remote" })}
@@ -2783,6 +2781,7 @@ export function Sidebar({
           </>
         ) : null}
 
+        <ConnectionSection />
         <SidebarFooter />
       </div>
       {renderFloatingMenu()}

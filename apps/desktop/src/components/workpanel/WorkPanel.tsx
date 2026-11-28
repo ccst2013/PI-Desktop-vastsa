@@ -1,4 +1,6 @@
 import { isRemoteSession } from "../../lib/remote-session-safety";
+import { TerminalPanel } from "../../features/ssh-terminal/TerminalPanel";
+import { TAB_ICONS, tabLabel, workPanelTools, type WorkPanelTool } from "./presentation";
 import { RemoteWorkspace } from "../remote/RemoteWorkspace";
 import {
   useCallback,
@@ -64,13 +66,6 @@ import {
   workPanelWidthBounds,
 } from "../../lib/work-panel-resize";
 
-const TAB_ICONS = {
-  new: IconPlus,
-  review: IconDiff,
-  file: IconFileText,
-  plugin: IconPlug,
-  subagent: IconBot,
-} as const;
 
 type WorkPanelResizeState = {
   pointerId: number;
@@ -100,61 +95,6 @@ type WorkPanelTabReorderState = {
   onCancel: (event: PointerEvent) => void;
 };
 
-type WorkPanelTool = {
-  id: string;
-  tab: WorkPanelTab;
-  label: string;
-  icon: ComponentType<IconProps> | null;
-  initial?: string;
-  description?: string;
-  shortcut?: string;
-};
-
-function tabLabel(
-  tab: WorkPanelTab,
-  t: (key: string) => string,
-  pluginViews: PluginViewMeta[],
-) {
-  if (tab.kind === "plugin") {
-    if (tab.resource === "pi.browser/browser" && tab.label) return tab.label;
-    const view = pluginViews.find((candidate) => candidate.ref === tab.resource);
-    // A view whose plugin was disabled mid-session no longer resolves; fall
-    // back to its id rather than leaving the tab blank until it closes.
-    return view?.title ?? tab.resource ?? t("panel.tabs.plugin");
-  }
-  if (tab.kind === "new") return t("panel.new.title");
-  if (tab.kind === "subagent") return tab.label ?? t("panel.tabs.subagent");
-  if (tab.kind !== "file") return t(`panel.tabs.${tab.kind}`);
-  const path = tab.resource ?? "";
-  return path.split("/").filter(Boolean).pop() || t("panel.tabs.file");
-}
-
-function workPanelTools(
-  t: (key: string) => string,
-  pluginViews: PluginViewMeta[],
-): WorkPanelTool[] {
-  // Review is the only host-owned launcher. Files, Browser, and every future
-  // tool are plugin-contributed views, so their list stays data-driven.
-  return [
-    {
-      id: "review",
-      tab: toolWorkPanelTab("review"),
-      label: t("panel.tabs.review"),
-      icon: IconDiff,
-    },
-    ...pluginViews.map((view) => {
-      const Icon = pluginViewIcon(view.icon);
-      return {
-        id: view.ref,
-        tab: pluginWorkPanelTab(view.pluginId, view.viewId),
-        label: view.title,
-        icon: Icon,
-        ...(Icon ? {} : { initial: pluginViewInitial(view.title) }),
-        description: view.pluginName,
-      };
-    }),
-  ];
-}
 
 function ToolIcon({ item, size = 15 }: { item: WorkPanelTool; size?: number }) {
   if (item.icon) return <item.icon size={size} />;
@@ -1088,6 +1028,11 @@ function LocalWorkPanel({
           </div>
         </header>
         <div className="work-panel-body">
+          {activeTab?.kind === "ssh-terminal" && activeSessionId && activeTab.resource === activeSessionId && (
+            <div className="work-panel-tabpane" role="tabpanel" id={`work-panel-surface-${activeTab.id}`} aria-labelledby={`work-panel-tab-${activeTab.id}`}>
+              <TerminalPanel sessionId={activeSessionId} />
+            </div>
+          )}
           {activeTab?.kind === "subagent" && (
             <div
               key={activeTab.id}

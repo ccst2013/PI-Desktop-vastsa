@@ -5,6 +5,7 @@ export const deEntries: ChangelogEntry[] = [
     version: "0.24.0",
     date: "2026-11-24",
     highlights: [
+      "Speichere SSH-Verbindungen und öffne ein sichtbares gemeinsames Terminal mit lokalem Agent-Chat. Bash/Zsh folgt unterstützten verschachtelten Einstiegen; interaktive Sprunghosts benötigen eine bestätigte Ziel-Shell und führen nie lokal aus.",
       "Nach dem ersten Öffnen ist der Dateimanager als Tab in anderen Sitzungen desselben Projekts verfügbar. Das Schließen des Tabs und das Öffnen der Seitenleiste betreffen nur die aktuelle Sitzung.",
       "Zeilenumbrüche im Eingabefeld erzeugen keine zusätzlichen Leerzeilen oder unsichtbaren Zeichen mehr. Rückgängig stellt eine gelöschte leere Schlusszeile wieder her.",
       "Im /-Menü ausgewählte Skills erscheinen als einzelne Chips im Eingabefeld.",

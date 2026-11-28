@@ -7,6 +7,7 @@ import {
 } from "@pi-desktop/i18n/locale-info";
 import type { AppSettings } from "@pi-desktop/shared";
 import { loadRendererCatalog } from "./renderer-catalogs.ts";
+import { sshTerminalMessages } from "../features/ssh-terminal/messages";
 
 export type AppLanguageSetting = NonNullable<AppSettings["language"]>;
 
@@ -53,6 +54,7 @@ export async function applyAppLanguage(
       true,
       true,
     );
+    i18n.addResourceBundle(target, "sshTerminal", sshTerminalMessages(target), true, true);
     await i18n.changeLanguage(target);
     if (request === languageRequest) document.documentElement.lang = target;
   });

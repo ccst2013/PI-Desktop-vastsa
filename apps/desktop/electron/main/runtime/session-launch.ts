@@ -1,3 +1,4 @@
+import { launchProvider, SSH_TERMINAL_COMMAND_SHELL, terminalSessionLaunch } from "./ssh-terminal-launch";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { sessionSubagents } from "./mode-subagents";
@@ -375,7 +376,8 @@ export function createSessionLaunchRuntime({
     const remoteWorkspace = session.remoteWorkspace as { hostKey: string; path: string } | undefined;
     const remoteBoot = remoteWorkspace ? getActiveRemoteHostsBoot() : null;
     if (remoteWorkspace && !remoteBoot) throw new Error("remote host unavailable");
-    const commandShell = remoteWorkspace
+    if (session.sshTerminal && remoteWorkspace) throw new Error("Conflicting execution bindings");
+    const commandShell = session.sshTerminal ? SSH_TERMINAL_COMMAND_SHELL : remoteWorkspace
       ? await remoteBoot!.workspaceCommandShell(remoteWorkspace.hostKey)
       : (await resolveEffectiveCommandShell()).effective!;
     const providers = await runtimeState.host!.call<{ providers: RuntimeProvider[] }>(
@@ -387,6 +389,7 @@ export function createSessionLaunchRuntime({
     const extensionAgentKey = requestedProviderId
       ? trustedExtensionAgentKeyFromProviderId(requestedProviderId)
       : undefined;
+    if (session.sshTerminal && extensionAgentKey) throw new Error("Plugin agents are unavailable in SSH terminal sessions");
     const provider: RuntimeProvider = extensionAgentKey
       ? {
           id: requestedProviderId!,
@@ -508,6 +511,18 @@ export function createSessionLaunchRuntime({
           storedModel?.defaultThinkingLevel,
       ),
     );
+    const resolvedProvider = launchProvider(provider, {
+      baseUrl, modelId, apiKey: secret.value || "", apiStyle,
+      supportsReasoning: thinkingCapabilities.supportsReasoning,
+      supportsVision: visionFromModelConfig(modelConfig),
+      supportedThinkingLevels: [...thinkingCapabilities.supportedThinkingLevels],
+      ...(modelConfig ? { modelConfig } : {}),
+    });
+    if (session.sshTerminal) {
+      return terminalSessionLaunch({ sessionId, sshTerminal: session.sshTerminal, provider: resolvedProvider,
+        turnId: overrides.turnId, thinkingLevel, infiniteProviderRetry: settings.infiniteProviderRetry === true,
+        fastMode: session.fastMode === true && storedModel?.fastModeAllowed === true }, { sessionProjects, sidecar: runtimeState.sidecar, vendorAccount: isVendorAccount });
+    }
     const projectPath =
       typeof session.projectPath === "string" && session.projectPath.trim()
         ? session.projectPath.trim()
@@ -851,22 +866,7 @@ export function createSessionLaunchRuntime({
         customSystemPrompt,
         projectInstructions,
         projectMemory,
-        provider: {
-          id: provider.id,
-          name: provider.name,
-          vendorKey: provider.vendorKey,
-          baseUrl,
-          modelId,
-          apiKey: secret.value || "",
-          authKind: provider.authKind,
-          extensionAgentKey: provider.extensionAgentKey,
-          apiStyle,
-          ...optionalProviderHeaders(provider.headers),
-          supportsReasoning: thinkingCapabilities.supportsReasoning,
-          supportsVision: visionFromModelConfig(modelConfig),
-          supportedThinkingLevels: [...thinkingCapabilities.supportedThinkingLevels],
-          ...(modelConfig ? { modelConfig } : {}),
-        },
+        provider: resolvedProvider,
         pluginTools: [
           ...plugins
             .getTools()

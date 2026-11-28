@@ -27,3 +27,4 @@
 
 - [Image generation and editing](21-image-generation.md)
 - [Portable configuration sync](22-config-sync.md)
+- [Shared SSH terminal](shared-ssh-terminal.md)

@@ -595,3 +595,17 @@ shared capability contract:
 English is the source locale. Shipped translations (zh-CN, zh-TW, Turkish, German, Spanish, French, and
 Korean) cover shell chrome; labels are asserted by US-UI e2e scenarios.
 Copy rules live in [02-i18n-english-first](02-i18n-english-first.md).
+
+## Shared SSH terminal surface
+
+The sidebar adds **Terminals** and an Add SSH connection dialog using shared UI
+primitives. Saving is configuration-only; single selection does not connect or
+switch chats. Explicit Connect/double-click opens a dedicated local terminal chat
+and its visible work-panel terminal. Chat and terminal display the saved entry
+separately from the Shell-reported environment chain, user, Shell, directory,
+integration state and input owner. Menu/authentication remain manual; only an
+explicit confirmed target Shell plus Host handshake enables Agent execution.
+Disconnect, interrupt/takeover and refresh are explicit controls. View hiding is
+not disconnect or reconnect, and a terminal-bound chat cannot silently become a
+local project chat. See [contract](../03-runtime/shared-ssh-terminal.md) and
+[E2E scenarios](../06-delivery/e2e/shared-ssh-terminal.md).

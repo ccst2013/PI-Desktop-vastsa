@@ -30,6 +30,7 @@ mod session_collaboration;
 mod session_search;
 mod session_worktrees;
 mod sessions;
+mod ssh_terminal;
 mod state;
 mod todos;
 mod tool_budget;

@@ -25,6 +25,7 @@ that owns its domain; keep its ID unique across all files.
 | Plans, Goals, Modes, and Automations | [`e2e/plans-goals-automation.md`](e2e/plans-goals-automation.md) |
 | UI Shell | [`e2e/ui-shell.md`](e2e/ui-shell.md) |
 | Live Sessions and Remote Control | [`e2e/live-and-remote.md`](e2e/live-and-remote.md) |
+| Shared SSH Terminal | [`e2e/shared-ssh-terminal.md`](e2e/shared-ssh-terminal.md) |
 
 ---
 

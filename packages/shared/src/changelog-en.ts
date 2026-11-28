@@ -5,6 +5,7 @@ export const enEntries: ChangelogEntry[] = [
     version: "0.24.0",
     date: "2026-11-24",
     highlights: [
+      "Save SSH connections and open a visible shared terminal with a local Agent chat. Bash/Zsh integration follows supported nested entries; interactive bastions require a confirmed target Shell, with no local execution fallback.",
       "Open File Manager once to add its tab to other sessions in the same project. Closing it or opening the dock only affects the current session.",
       "Composer line breaks no longer add phantom lines or characters, and undo restores a deleted empty last line.",
       "Skills selected from the / menu appear as individual chips in the composer.",

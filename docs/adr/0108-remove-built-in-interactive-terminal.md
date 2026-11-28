@@ -11,6 +11,9 @@
   E2E-058
 - Supersedes in part: D249 and the interactive-terminal clauses of ADR 0019
   and ADR 0105; records D251
+- Superseded in part by [Desktop-owned shared SSH terminals](shared-ssh-terminal.md)
+  on 2026-11-27: a remote-only, Host-owned shared PTY is permitted. Local Bash
+  remains non-interactive and the removed local PTY/plugin API is not restored.
 
 ## Context
 

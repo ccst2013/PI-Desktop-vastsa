@@ -14,6 +14,7 @@ import { ConversationWidthHandles } from "./ConversationWidthHandles";
 import { useAppStore } from "../stores/app-store";
 import { headPermission } from "../lib/pending-permissions";
 import { headAsk } from "../lib/pending-asks";
+import { SshChatEnvironment } from "../features/ssh-terminal/EnvironmentBar";
 
 import { isRemoteSession } from "../lib/remote-session-safety";
 const StableComposer = memo(Composer);
@@ -91,6 +92,7 @@ export const ChatSurface = memo(function ChatSurface({
   // project the user has just opened has no session yet, so its active
   // workspace names the hero instead of falling back to the generic title.
   const heroProject = useMemo(() => {
+    if (activeSession?.sshTerminal) return activeSession.title;
     if (isRemoteSession(activeSession)) {
       return projectName(activeSession?.remoteWorkspaceLabel) ?? activeSession?.remoteHostLabel ?? null;
     }
@@ -100,7 +102,7 @@ export const ChatSurface = memo(function ChatSurface({
     return path ? projectName(path, workspace?.name) : null;
   }, [activeSession, workspace?.path, workspace?.name]);
   const isTemporarySession = Boolean(
-    activeSessionId && activeSession && !isRemoteSession(activeSession) && !activeSession.projectPath?.trim(),
+    activeSessionId && activeSession && !activeSession.sshTerminal && !isRemoteSession(activeSession) && !activeSession.projectPath?.trim(),
   );
   const emptyTitleParts = useMemo(() => {
     const marker = "__PROJECT__";
@@ -166,6 +168,7 @@ export const ChatSurface = memo(function ChatSurface({
         </div>
       ) : null}
       <ConversationWidthHandles />
+      <SshChatEnvironment />
       {showEmptyState ? (
         <div
           className="home-main-content"
@@ -188,7 +191,7 @@ export const ChatSurface = memo(function ChatSurface({
                   {heroProject ? (
                     <>
                       {emptyTitleParts.before}
-                      <HomeProjectSwitcher name={heroProject} path={isRemoteSession(activeSession) ? null : workspace?.path || activeSession?.projectPath || null} />
+                      {activeSession?.sshTerminal ? <span>{heroProject}</span> : <HomeProjectSwitcher name={heroProject} path={isRemoteSession(activeSession) ? null : workspace?.path || activeSession?.projectPath || null} />}
                       {emptyTitleParts.after}
                     </>
                   ) : isTemporarySession ? (

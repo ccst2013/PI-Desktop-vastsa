@@ -32,6 +32,8 @@
   },
   "dependencies": {
     "@picovoice/pvrecorder-node": "1.2.9",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "transcribe-cpp": "0.2.2",
     "electron-updater": "^6.8.9"
   },

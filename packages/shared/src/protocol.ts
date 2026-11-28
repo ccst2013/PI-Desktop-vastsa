@@ -285,6 +285,18 @@ export const IPC = {
      * device token reaches the renderer. See ADR 0286 (R2b pairing UX).
      */
     remoteHostList: "pi-desktop/remoteHost/list",
+    sshTerminalList: "pi-desktop/sshTerminal/list",
+    sshTerminalSave: "pi-desktop/sshTerminal/save",
+    sshTerminalRemove: "pi-desktop/sshTerminal/remove",
+    sshTerminalSession: "pi-desktop/sshTerminal/session",
+    sshTerminalOpen: "pi-desktop/sshTerminal/open",
+    sshTerminalAttach: "pi-desktop/sshTerminal/attach",
+    sshTerminalInput: "pi-desktop/sshTerminal/input",
+    sshTerminalResize: "pi-desktop/sshTerminal/resize",
+    sshTerminalInitialize: "pi-desktop/sshTerminal/initialize",
+    sshTerminalInterrupt: "pi-desktop/sshTerminal/interrupt",
+    sshTerminalClose: "pi-desktop/sshTerminal/close",
+    sshTerminalSnapshot: "pi-desktop/sshTerminal/snapshot",
     /**
      * Pair with a `pi-host` at `url` using a single-use `pairingToken`, mint
      * a device token, persist it encrypted, and open the live connection.
@@ -515,6 +527,8 @@ export const IPC = {
     configSyncChanged: "pi-desktop/configSync/event/changed",
     /** A chat-started background task started, exited, or was stopped. */
     backgroundTasksChanged: "pi-desktop/backgroundTasks/event/changed",
+    sshTerminalChanged: "pi-desktop/sshTerminal/event/changed",
+    sshTerminalOutput: "pi-desktop/sshTerminal/event/output",
     /** What a running sync is doing, while it is still running. */
     configSyncProgress: "pi-desktop/configSync/event/progress",
     extensionsUiPrompt: "pi-desktop/extensions/event/uiPrompt",

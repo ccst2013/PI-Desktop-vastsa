@@ -5,6 +5,17 @@
 
 ## 0. Frozen policy summary
 
+### Shared SSH terminal sessions
+
+An explicitly `sshTerminal`-bound local chat uses only the serial, high-risk
+`TerminalShell` machine tool. Runtime captures the Host frame/target/input stamp
+before model generation; Host verifies it before and after approval. User input,
+target changes, menus and disconnect revoke admission. Local Bash/file/browser/
+computer/plugin/MCP/delegated/background execution is filtered and independently
+refused by Host. Ordinary chats and pi-host contracts are unchanged. See the
+[shared terminal contract](shared-ssh-terminal.md) for input ownership, temporary
+Shell hooks, bastion confirmation, output boundaries and unknown-result policy.
+
 ### Parallel file batches
 
 Read, Glob and Grep are parallel candidates. Write and Edit join them only

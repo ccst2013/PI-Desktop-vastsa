@@ -6,6 +6,7 @@ import type { PermissionMode } from "./permissions.js";
 import type { UiMessage } from "./messages.js";
 import type { PlanHistoryEntry, PlanningState } from "./plans.js";
 import type { SessionWorktreeSummary } from "./worktree.js";
+import type { SshTerminalBinding } from "./ssh-terminal.js";
 
 /**
  * Which authority owns a session's transcript.
@@ -34,6 +35,8 @@ export type SessionCapabilities = {
 };
 
 export type SessionSummary = {
+  /** Local transcript with a Host-enforced shared SSH terminal execution target. */
+  sshTerminal?: SshTerminalBinding;
   remoteWorkspace?: RemoteWorkspace;
   id: string;
   /** Transcript authority. Omitted by older hosts and normalized to `desktop`. */

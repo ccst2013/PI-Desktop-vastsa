@@ -1,3 +1,4 @@
+import { TerminalShellRuntime, terminalToolAllowed, TERMINAL_SYSTEM_PROMPT } from "./terminal-shell-tool.js";
 import { appendLocalFileReferenceContext } from "@pi-desktop/shared";
 import { buildJobTools } from "./background-job-tools.js";
 import {
@@ -15,7 +16,7 @@ import { TOOL_ACTIVATION_SECTION, toolDeclarationPolicy, toolActivationSection, 
 import { orderSystemRows, SystemTranscriptJournal } from "./system-transcript-journal.js";
 import { planWorkspaceRequiredResult } from "./plan-workspace-error.js";
 import { accountModelStream } from "./request-usage.js";
-import { modeToolDenial, retainModeToolDeclaration, withModeExecutionGuard } from "./mode-tool-access.js";
+import { modeToolAllowed, modeToolDenial, planSafePluginTool, retainModeToolDeclaration, selectActiveTools, withModeExecutionGuard } from "./mode-tool-access.js";
 import { restoreHostedSearchReplay } from "./hosted-search-replay.js";
 import { requestExtensionUi } from "./extensions/ui-request.js";
 import { waitForOperation } from "./extensions/operation.js";
@@ -1145,6 +1146,7 @@ export type AgentRuntimeOptions = {
   projectPath?: string;
   /** Remote tool root. Model requests and runtime state remain on this machine. */
   remoteWorkspace?: { hostKey: string; path: string };
+  sshTerminal?: { version: 1; connectionId: string };
   /**
    * An isolated session's git worktree (ADR 0329). Files, the extension cwd,
    * and edit bookkeeping use it; `projectPath` stays the project identity.
@@ -1225,6 +1227,7 @@ export type RuntimeMatchConfig = {
   projectPath?: string;
   /** Remote tool root. Model requests and runtime state remain on this machine. */
   remoteWorkspace?: { hostKey: string; path: string };
+  sshTerminal?: { version: 1; connectionId: string };
   workspaceRoot?: string;
   commandShell: CommandShellOption;
   subagents?: SubagentDefinition[];
@@ -2010,6 +2013,7 @@ export class DesktopAgentRuntime {
   private visualizationsDir?: string;
   private projectPath?: string;
   private remoteWorkspace?: { hostKey: string; path: string };
+  private terminalShell?: TerminalShellRuntime;
   /** Set only for an isolated session; see `RuntimeConfig.workspaceRoot`. */
   private workspaceRoot?: string;
   private commandShell: CommandShellOption;
@@ -2198,6 +2202,7 @@ export class DesktopAgentRuntime {
     this.computerUseEnabled = opts.computerUseEnabled === true;
     this.codemodeEnabled = opts.codemodeEnabled === true;
     this.host = opts.host;
+    if (opts.sshTerminal) this.terminalShell = new TerminalShellRuntime(this.host, this.sessionId, () => this.turnId, (id) => this.terminatingToolCalls.add(id), opts.sshTerminal);
     this.batchPlanner = new BatchPlanner(this.host, this.sessionId);
     this.onDiagnostic = opts.onDiagnostic ?? (() => undefined);
     this.hostCloseUnsubscribe = this.host.onClose?.(() => {
@@ -2211,6 +2216,7 @@ export class DesktopAgentRuntime {
     this.subagents = opts.subagents ?? [];
     this.subagentProviders = opts.subagentProviders ?? {};
     this.subagentModelKeys = new Set(opts.subagentModelKeys ?? []);
+    if (this.terminalShell) { this.pluginTools = []; this.pluginSkills = []; this.trustedExtensionSpecs = []; this.subagents = []; }
     this.subagentOverrideProviders = {};
     if (!isCommandShellOption(opts.commandShell) || !opts.commandShell.available) {
       throw Object.assign(new Error("active command shell is invalid or unavailable"), {
@@ -2219,11 +2225,11 @@ export class DesktopAgentRuntime {
     }
     this.commandShell = opts.commandShell;
     this.remoteWorkspace = opts.remoteWorkspace;
-    this.scratchDir = opts.remoteWorkspace ? undefined : opts.scratchDir;
-    this.visualizationsDir = opts.remoteWorkspace ? undefined : opts.visualizationsDir;
-    this.projectPath = opts.remoteWorkspace?.path ?? (opts.projectPath?.trim() || undefined);
-    // Remote workspaces are never isolated (ADR 0329).
-    this.workspaceRoot = opts.remoteWorkspace ? undefined : opts.workspaceRoot?.trim() || undefined;
+    this.scratchDir = opts.remoteWorkspace || opts.sshTerminal ? undefined : opts.scratchDir;
+    this.visualizationsDir = opts.remoteWorkspace || opts.sshTerminal ? undefined : opts.visualizationsDir;
+    this.projectPath = opts.sshTerminal ? undefined : opts.remoteWorkspace?.path ?? (opts.projectPath?.trim() || undefined);
+    // SSH terminals and remote workspaces are never local isolated worktrees.
+    this.workspaceRoot = opts.remoteWorkspace || opts.sshTerminal ? undefined : opts.workspaceRoot?.trim() || undefined;
     this.customSystemPrompt = opts.customSystemPrompt;
     this.baseProjectInstructions = opts.projectInstructions;
     this.projectInstructions = opts.projectInstructions;
@@ -2299,6 +2305,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       ).trim(),
       ...defaultSystemPromptParts.slice(1),
     ].join("\n\n");
+    if (this.terminalShell) this.baseSystemPrompt = TERMINAL_SYSTEM_PROMPT;
     this.refreshToolDeclarationPolicy();
     this.restoreDeferredToolsFromContext();
     const tools = this.declaredTools();
@@ -2764,6 +2771,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    * context and the transcript keep the original messages.
    */
   private async extensionContext(messages: AgentMessage[]): Promise<AgentMessage[]> {
+    if (this.terminalShell) return this.terminalShell.context(messages);
     const runner = this.extensionRunner;
     if (!runner?.hasHandlers("context")) return messages;
     const result = await runner.emit<{ messages?: AgentMessage[] }>(
@@ -2813,6 +2821,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   private async beforeToolCall(
     context: BeforeToolCallContext,
   ): Promise<BeforeToolCallResult | undefined> {
+    if (this.terminalShell && !terminalToolAllowed(context.toolCall.name)) return { block: true, reason: "Tool unavailable in a shared SSH terminal session." };
     if (this.pendingSteering.size && context.toolCall.name !== SUBAGENT_WAIT_TOOL_NAME) {
       return { block: true, reason: "Skipped because new user input is waiting." };
     }
@@ -2941,6 +2950,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     }
     const checks: Array<[string, boolean]> = [
       ["disposed", !this.disposed],
+      ["sshTerminal", safeJson(this.terminalShell?.binding ?? null) === safeJson(config.sshTerminal ?? null)],
       ["mode", this.mode === config.mode],
       ["jevApiKey", this.jevApiKey === config.jevApiKey],
       // Turning computer use on or off changes the tool list, so the runtime
@@ -4407,6 +4417,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     // Trusted extension tools are non-core: the per-mode allowlist and
     // ToolSearch deferral treat them like plugin tools (spec 16 §7).
     const extensionTools = this.extensionRunner?.getAgentTools() ?? [];
+    if (this.terminalShell) return [this.terminalShell.tool(), askTool, ...contextTools];
     return [
       ...builtins,
       ...jevTools,
@@ -4544,27 +4555,17 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   }
 
   private isPlanSafePluginTool(name: string): boolean {
-    return this.pluginTools.some(
-      (def) =>
-        def.name === name &&
-        Array.isArray(def.planSafeActions) &&
-        def.planSafeActions.length > 0,
-    );
+    return planSafePluginTool(name, this.pluginTools);
   }
 
   private isToolAllowedInMode(name: string): boolean {
-    if (this.modeState.isAgentLevel()) return true;
-    // The contract level is read-only (Plan's hard deny, ADR mode-definitions
-    // for every other contract mode or stage): inspection tools, plan-safe
-    // plugin actions (ADR 0211), Plan's own submit tool, and CompleteStage
-    // while this turn holds a run claim. Unknown modes fail closed here.
-    if (this.isPlanSafePluginTool(name)) return true;
-    if (name === SUBMIT_TOOL_NAMES.plan) return this.mode === "plan";
-    if (name === COMPLETE_STAGE_TOOL_NAME) return this.modeState.modeTurn !== undefined;
-    return CONTRACT_ALLOWED_TOOL_NAMES.has(name);
+    return modeToolAllowed(name, { mode: this.mode, agentLevel: this.modeState.isAgentLevel(), terminal: !!this.terminalShell,
+      terminalAllowed: terminalToolAllowed, planSafe: this.isPlanSafePluginTool(name), hasTurn: this.modeState.modeTurn !== undefined,
+      submitPlan: SUBMIT_TOOL_NAMES.plan, completeStage: COMPLETE_STAGE_TOOL_NAME, contractAllowed: CONTRACT_ALLOWED_TOOL_NAMES });
   }
 
   private isCoreTool(name: string): boolean {
+    if (name === "TerminalShell") return true;
     return (
       name === CONTEXT_COMPACTION_TOOL_NAME ||
       retainModeToolDeclaration(name) ||
@@ -4588,14 +4589,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   }
 
   private activeTools(): AgentTool[] {
-    return [...this.toolCatalog.entries()]
-      .filter(
-        ([name]) =>
-          this.isCoreTool(name) ||
-          name === TOOL_SEARCH_NAME ||
-          this.activeDeferredToolNames.has(name),
-      )
-      .map(([, tool]) => tool);
+    return selectActiveTools(this.toolCatalog, (name) => this.isCoreTool(name), TOOL_SEARCH_NAME, this.activeDeferredToolNames);
   }
 
   private optionalToolsPrompt(): string {

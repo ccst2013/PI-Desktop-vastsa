@@ -104,6 +104,14 @@
 > bundled families: the app ships no font, the picker offers System default
 > plus installed system families, and every stack ends in the system-only CJK
 > fallback tier. No host protocol or storage schema changes.
+> The approved shared-SSH-terminal amendment permits a remote-only, Rust-owned
+> shared OpenSSH PTY and a serial `TerminalShell` tool in explicitly bound local
+> chats ([ADR](../adr/shared-ssh-terminal.md), [contract](03-runtime/shared-ssh-terminal.md)).
+> It does not restore local interactive Bash, install pi-host, change
+> `SessionSource = remote`, or grant terminal chats local/plugin/MCP execution.
+> Interactive bastion admission requires a confirmed target Shell and integration;
+> screen/prompt recognition alone never grants execution. Existing protocol and
+> storage schemas remain compatible; bindings use a versioned KV namespace.
 > `0.4.17` replaces the renderer-owned multi-folder tab projection with
 > ChatGPT-style host-owned logical project groups through ADR 0249. A group
 > owns its name, ordered local roots, shared instructions, shared memory, and

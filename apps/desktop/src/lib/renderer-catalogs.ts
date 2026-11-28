@@ -5,6 +5,7 @@ import {
 } from "@pi-desktop/i18n/locale-info";
 import { en } from "@pi-desktop/i18n/locales/en";
 import { remoteEn, remoteZh } from "../locales/remote";
+import { sshTerminalMessages } from "../features/ssh-terminal/messages";
 
 type LocaleModule = { default: EnglishCatalog };
 type NonEnglishLocale = Exclude<AppLocale, "en">;
@@ -46,6 +47,7 @@ export async function loadRendererResources(
         id,
         {
           remote: id === "zh-CN" || id === "zh-TW" ? remoteZh : remoteEn,
+          sshTerminal: sshTerminalMessages(id),
           translation: flattenCatalog(
             catalog as unknown as Record<string, unknown>,
           ),

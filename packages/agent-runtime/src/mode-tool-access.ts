@@ -29,3 +29,24 @@ export function withModeExecutionGuard(tool: AgentTool, denial: () => string | u
     },
   };
 }
+
+export function planSafePluginTool(name: string, tools: ReadonlyArray<{ name: string; planSafeActions?: readonly string[] }>): boolean {
+  return tools.some((tool) => tool.name === name && Array.isArray(tool.planSafeActions) && tool.planSafeActions.length > 0);
+}
+
+/** Mode policy belongs here; declarations never imply admission. */
+export function modeToolAllowed(name: string, policy: {
+  mode: Mode; agentLevel: boolean; terminal: boolean; terminalAllowed: (name: string) => boolean;
+  planSafe: boolean; hasTurn: boolean; submitPlan: string; completeStage: string; contractAllowed: ReadonlySet<string>;
+}): boolean {
+  if (policy.terminal) return policy.agentLevel && policy.terminalAllowed(name);
+  if (policy.agentLevel || policy.planSafe) return true;
+  if (name === policy.submitPlan) return policy.mode === "plan";
+  if (name === policy.completeStage) return policy.hasTurn;
+  return policy.contractAllowed.has(name);
+}
+
+export function selectActiveTools(catalog: ReadonlyMap<string, AgentTool>, core: (name: string) => boolean,
+  searchName: string, active: ReadonlySet<string>): AgentTool[] {
+  return [...catalog.entries()].filter(([name]) => core(name) || name === searchName || active.has(name)).map(([, tool]) => tool);
+}

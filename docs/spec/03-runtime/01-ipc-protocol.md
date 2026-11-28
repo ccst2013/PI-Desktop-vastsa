@@ -2779,3 +2779,15 @@ window, and the owner's own failure code arrives through the main window, which
 is the frame that ran the action. A widget action never changes call state by
 itself: it is forwarded to the owner frame, and the resulting state reaches the
 widget through the same authoritative view the owner receives.
+
+## Shared SSH terminal IPC
+
+Additive allowlisted `sshTerminal/{list,save,remove,session,open,attach,input,
+resize,initialize,interrupt,close,snapshot}` invokes forward to Rust Host
+`sshTerminal.*`; `sshTerminal/{changed,output}` events deliver Host-owned
+snapshots and base64 PTY bytes. Input, resize, takeover and close validate
+connection generation; input also validates target epoch/frame. Initialization
+requires explicit current-Shell confirmation plus a structured handshake.
+No local PTY/plugin terminal API or pi-host relay is exposed. See
+[shared terminal contract](shared-ssh-terminal.md) for types, ownership,
+admission, sequence/replay rules, credential redaction and failure behavior.

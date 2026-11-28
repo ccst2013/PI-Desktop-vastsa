@@ -5,6 +5,7 @@ export const frEntries: ChangelogEntry[] = [
     version: "0.24.0",
     date: "2026-11-24",
     highlights: [
+      "Enregistrez des connexions SSH et ouvrez un terminal partagé visible avec un chat Agent local. Bash/Zsh suit les entrées imbriquées prises en charge ; les bastions interactifs exigent une Shell cible confirmée, sans repli vers une exécution locale.",
       "Ouvrez le gestionnaire de fichiers une fois pour ajouter son onglet aux autres sessions du projet. Fermer cet onglet ou ouvrir le panneau latéral ne concerne que la session en cours.",
       "Les sauts de ligne ne créent plus de lignes vides ni de caractères invisibles en trop. Annuler restaure une dernière ligne vide supprimée.",
       "Les compétences choisies dans le menu / apparaissent sous forme de pastilles dans le champ de saisie.",

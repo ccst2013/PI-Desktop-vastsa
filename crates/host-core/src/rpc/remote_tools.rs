@@ -44,6 +44,7 @@ pub(super) fn session_remote_workspace_optional(
 }
 
 pub(super) fn decorate_session(db: &Database, mut value: Value) -> Result<Value, JsonRpcError> {
+    crate::ssh_terminal::storage::decorate(db, &mut value).map_err(ssh_terminal::error)?;
     if let Some(path) = value.get("projectPath").and_then(Value::as_str) {
         if let Some(remote) = db
             .remote_workspace_for_path(path)

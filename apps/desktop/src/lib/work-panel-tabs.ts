@@ -3,6 +3,7 @@ export type WorkPanelTabKind =
   | "review"
   | "file"
   | "plugin"
+  | "ssh-terminal"
   | "subagent";
 
 export type WorkPanelTab = {
@@ -260,7 +261,7 @@ export function isKnownWorkPanelTab(tab: WorkPanelTab): boolean {
     Boolean(tab) &&
     (tab.kind === "new" || tab.kind === "review" ||
       tab.kind === "file" || tab.kind === "plugin" ||
-      tab.kind === "subagent")
+      tab.kind === "subagent" || tab.kind === "ssh-terminal")
   );
 }
 

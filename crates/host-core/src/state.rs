@@ -104,6 +104,7 @@ pub struct AppState {
     /// Exit codes of staged-mode `run` gate commands, keyed by
     /// (session_id, tool_call_id), until `modes.gateResult` consumes them.
     pub mode_gate_executions: crate::mode_runs::GateExecutions,
+    pub ssh_terminals: crate::ssh_terminal::Registry,
 }
 
 impl AppState {
@@ -195,6 +196,7 @@ impl AppState {
             computer_grant: None,
             computer_stopped_at: None,
             mode_gate_executions: crate::mode_runs::GateExecutions::default(),
+            ssh_terminals: crate::ssh_terminal::Registry::default(),
         })
     }
 
@@ -434,6 +436,7 @@ impl AppState {
 
     pub fn shutdown(&mut self) {
         self.shutting_down = true;
+        self.ssh_terminals.shutdown();
         for sender in self.active_bash_cancellations.values() {
             let _ = sender.send(true);
         }

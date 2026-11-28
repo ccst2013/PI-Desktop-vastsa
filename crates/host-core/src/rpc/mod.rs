@@ -2,6 +2,7 @@ mod background_continuations;
 mod background_jobs;
 mod computer_rpc;
 mod config_sync_rpc;
+mod domain_routes;
 mod file_batches;
 mod gen_ui;
 mod market_browse_rpc;
@@ -13,6 +14,9 @@ mod scheduled_rpc;
 mod scheduled_settings;
 mod scheduled_tools;
 mod session_display;
+mod ssh_terminal;
+mod ssh_terminal_lifecycle;
+mod ssh_terminal_tool;
 mod todos;
 mod window_corner_rpc;
 mod window_owner;
@@ -622,6 +626,9 @@ fn request_budget_ms(method: &str, params: &Value) -> Option<u64> {
         .get("timeoutMs")
         .or_else(|| params.get("timeout_ms"))
         .and_then(|v| v.as_u64());
+    if tool_name == "TerminalShell" {
+        return Some(ssh_terminal_tool::request_budget_ms(params));
+    }
     crate::tools::effective_timeout_ms(tool_name, timeout_ms).map(|timeout| {
         timeout
             .saturating_add(RPC_PERMISSION_WAIT_CAP_MS)
@@ -2007,30 +2014,8 @@ async fn handle_request(
         }
     }
 
-    if method.starts_with("configSync.") {
-        return config_sync_rpc::handle(state, method, params, tx)
-            .await
-            .map_err(config_sync_rpc_err);
-    }
-
-    if method.starts_with("backgroundContinuations.") {
-        return background_continuations::handle(state, method, params).await;
-    }
-
-    if method.starts_with("backgroundJobs.") {
-        return background_jobs::handle(state, method, params).await;
-    }
-
-    if method.starts_with("tools.fileBatch") {
-        return file_batches::handle(state, method, params).await;
-    }
-
-    if method.starts_with("computer.") {
-        return computer_rpc::handle(state, method, params).await;
-    }
-
-    if method.starts_with("modes.") {
-        return modes_rpc::handle(state, &tx, method, params).await;
+    if let Some(result) = domain_routes::route(state.clone(), method, &params, tx.clone()).await {
+        return result;
     }
 
     match method {
@@ -2941,6 +2926,7 @@ async fn handle_request(
                         return Err(rpc_err(1008, "session is running", "CONFLICT"))
                     }
                 };
+            ssh_terminal_lifecycle::inherit(&st.db, session_id, &session.summary.id)?;
             let session = remote_tools::decorate_session(
                 &st.db,
                 serde_json::to_value(session)
@@ -3446,6 +3432,7 @@ async fn handle_request(
         }
 
         "session.import" => {
+            let terminal_binding = ssh_terminal_lifecycle::imported(&params)?;
             let summary: sessions::SessionSummary = serde_json::from_value(
                 params
                     .get("session")
@@ -3463,6 +3450,12 @@ async fn handle_request(
             let st = state.lock().await;
             let imported = sessions::import_session(&st.db, &summary, &messages)
                 .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
+            if imported {
+                if let Some(binding) = terminal_binding {
+                    crate::ssh_terminal::storage::bind(&st.db, &summary.id, &binding.connection_id)
+                        .map_err(ssh_terminal::error)?;
+                }
+            }
             Ok(json!({ "ok": true, "imported": imported, "skipped": !imported }))
         }
 

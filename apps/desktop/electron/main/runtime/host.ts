@@ -91,6 +91,10 @@ export function createHostRuntime({
     // Notifications from a previous host generation must never reach the
     // current plugin/renderer bridge after a restart.
     if (runtimeState.host !== h) return;
+    if (method === "sshTerminal.changed" || method === "sshTerminal.output") {
+      sendToRenderer(method === "sshTerminal.changed" ? IPC.event.sshTerminalChanged : IPC.event.sshTerminalOutput, params);
+      return;
+    }
     if (method === "tools.remoteExecute") {
       void remoteTools.execute(params as RemoteWorkspaceToolRequest);
       return;
