@@ -1,9 +1,11 @@
 .ssh-connection-section { padding: 12px 8px; flex-shrink: 0; }
-.ssh-connection-row { display: flex; flex-wrap: wrap; min-width: 0; }
-.ssh-connection-link { width: 100%; justify-content: flex-start; gap: 8px; min-width: 0; }
-.ssh-connection-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ssh-connection-link.is-selected { background: var(--ds-bg-hover); }
-.ssh-connection-actions { display: flex; flex-wrap: wrap; padding-left: 20px; }
+/* Rows reuse the session-row language (thread-item*) so the Terminal section
+   matches the session lists above instead of inventing its own metrics. */
+.ssh-connection-row { align-items: center; }
+.ssh-connection-link { border: 0; background: transparent; font: inherit; cursor: pointer; }
+.ssh-connection-link:disabled { cursor: default; }
+.ssh-connection-link svg { flex: 0 0 auto; color: var(--ds-text-muted); }
+.ssh-connection-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 6px 6px 20px; }
 .ssh-terminal-hint { color: var(--ds-text-secondary); font-size: var(--text-xs); line-height: var(--leading-relaxed); }
 .ssh-terminal-error { color: var(--ds-text-primary); font-size: var(--text-xs); padding: 8px; overflow-wrap: anywhere; }
 .ssh-connection-dialog { width: min(520px, calc(100vw - 40px)); max-height: calc(100vh - 48px); overflow: auto; }

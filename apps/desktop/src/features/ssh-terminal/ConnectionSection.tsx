@@ -40,12 +40,15 @@ export function ConnectionSection() {
       <TooltipButton type="button" tooltip={t("add")} ariaLabel={t("add")} onClick={() => setEditing(null)}><IconPlus size={14} /></TooltipButton>
     </div>
     {!state.connections.length && <p className="ssh-terminal-hint">{t("empty")}</p>}
-    {state.connections.map((connection) => <div key={connection.id} className="ssh-connection-row">
-      <Button type="button" variant="ghost" className={`ssh-connection-link${state.selected === connection.id ? " is-selected" : ""}`}
+    {state.connections.map((connection) => <div key={connection.id}
+      className={`thread-item ssh-connection-row${state.selected === connection.id ? " active" : ""}`}>
+      <button type="button" className="thread-item-main ssh-connection-link"
         aria-pressed={state.selected === connection.id} aria-label={`${t("select")}: ${connection.name}`} title={`${connection.host}:${connection.port}`}
         disabled={!!state.opening} onClick={() => workflow.current?.select(connection.id)} onDoubleClick={() => open(connection.id)}>
-        <IconTerminal size={14} /><span>{connection.name}</span>
-      </Button>
+        <IconTerminal size={14} />
+        <span className="thread-item-title">{connection.name}</span>
+        <span className="thread-item-source">{connection.login === "interactive" ? t("interactive") : t("shell")}</span>
+      </button>
       {state.selected === connection.id && <div className="ssh-connection-actions">
         <Button type="button" variant="ghost" size="sm" disabled={!!state.opening} onClick={() => open(connection.id)}>{t("connect")}</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(connection)}>{t("edit")}</Button>
