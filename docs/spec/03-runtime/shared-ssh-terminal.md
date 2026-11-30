@@ -152,6 +152,14 @@ late background output can overlap and is not promised independent attribution.
 OSC clipboard requests are removed. URLs and other terminal controls remain
 untrusted and do not grant browser/clipboard permissions.
 
+Attach rebuilds; it does not replay. A bounded history tail can begin mid-line,
+mid-escape or mid-frame of a full-screen program, so rendering it as current
+content is what produced scrambled rows and stale `top` frames. `attach` returns
+the parsed screen (with SGR colors) plus the rows/cols the view fitted before
+asking; the Host adopts those dimensions so screen and viewport agree. History
+is a fallback only for a screen that never parsed, and must never be written on
+top of an existing screen.
+
 Done plus the expected prompt yields a completed result/exit code. Shell exit,
 exec, environment changes, timeout, disconnect or uncertain cancellation yields
 unknown when completion cannot be established. Ctrl+C or closing SSH does not

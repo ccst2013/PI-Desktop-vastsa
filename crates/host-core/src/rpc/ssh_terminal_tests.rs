@@ -242,6 +242,14 @@ async fn ssh_terminal_stale_generations_and_unsupported_arguments_are_rejected()
         .rpc("sshTerminal.attach", json!({"sessionId":f.session_id}))
         .await
         .unwrap();
+    // The screen is the authoritative rebuild state; history is only a fallback.
+    let screen = attach["screen"].as_str().unwrap_or_default();
+    assert!(
+        !screen.is_empty(),
+        "attach must return a rebuildable screen"
+    );
+    assert!(attach["rows"].as_u64().unwrap_or(0) > 0);
+    assert!(attach["cols"].as_u64().unwrap_or(0) > 0);
     let bytes = B64.decode(attach["replay"].as_str().unwrap()).unwrap();
     assert!(!bytes.is_empty());
     let generation = f

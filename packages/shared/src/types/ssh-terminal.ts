@@ -60,7 +60,19 @@ export type SshTerminalSnapshot = {
 
 /** Base64 PTY bytes, not independently decoded text chunks. */
 export type SshTerminalOutput = { sessionId: string; generation: string; sequence: number; data: string };
-export type SshTerminalAttach = { snapshot: SshTerminalSnapshot; replay: string };
+/**
+ * `screen` is the authoritative rebuildable state (parsed, with SGR colors) for
+ * a (re)attaching view. `replay` is a bounded history tail kept only as a
+ * fallback when no screen state exists yet; it may start mid-line or mid-frame
+ * and must never be rendered on top of an existing screen.
+ */
+export type SshTerminalAttach = {
+  snapshot: SshTerminalSnapshot;
+  screen: string;
+  rows: number;
+  cols: number;
+  replay: string;
+};
 
 export type TerminalShellResult = {
   output: string;

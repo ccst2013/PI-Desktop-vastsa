@@ -16,6 +16,7 @@ Contract: [shared SSH terminal](../../03-runtime/shared-ssh-terminal.md).
 | E2E-SSH-credentials-and-hook-conflicts | Owner-only one-use initial password does not answer another target/MFA; startup profiles persist; hooks/entry conflicts suspend without overwriting user definitions | Host credential/profile/conflict tests |
 | E2E-SSH-derived-chat-retains-binding | Fork remains isolated, cannot fall back locally, does not inherit PTY authority; deletion closes only this feature's SSH | Host lifecycle tests |
 | E2E-SSH-capability-probe-does-not-fail-turn | A bound session's file-batch probe answers `supported:false`, batch registration stays refused, and a refusal is a local non-retriable condition rather than a provider error | Host `ssh_terminal` admission tests + Runtime negotiation tests |
+| E2E-SSH-attach-rebuilds-screen | Reattach after dropped output shows a coherent screen sized by the view, not a mid-line history tail; history stays a fallback only | Host attach contract test + live reattach |
 | E2E-SSH-provider-tool-call-ids | A provider id such as `toolu_...` or `call_...` reaches the Shell and returns output; only empty/oversized/whitespace ids are refused | `ssh_terminal::shell` unit tests + live session run |
 
 The Electron UI fixture uses its own profile, rejects all HTTP/WebSocket traffic,

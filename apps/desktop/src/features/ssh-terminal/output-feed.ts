@@ -30,12 +30,16 @@ export class TerminalOutputFeed {
     const snapshot = reply.snapshot;
     if (snapshot.sessionId !== this.sessionId || snapshot.generationSequence < this.generationSequence) return false;
     if (this.attached && snapshot.context.generation === this.generation && snapshot.outputSequence < this.sequence) return false;
-    const replay = decodeTerminalBytes(reply.replay);
     this.reset();
+    // A (re)attaching view rebuilds the screen instead of replaying history: a
+    // bounded history tail can start mid-line or mid-frame, which is exactly what
+    // rendered as scrambled output. `replay` stays a last-resort fallback.
+    const screen = typeof reply.screen === "string" ? reply.screen : "";
+    if (screen) this.write(encodeTerminalText(screen));
+    else this.write(decodeTerminalBytes(reply.replay));
     this.generation = snapshot.context.generation;
     this.generationSequence = snapshot.generationSequence;
     this.sequence = snapshot.outputSequence;
-    this.write(replay);
     this.attached = true;
     const pending = this.pending; this.pending = []; this.pendingBytes = 0;
     for (const output of pending) this.event(output);
@@ -47,4 +51,9 @@ export function decodeTerminalBytes(data: string): Uint8Array {
   if (data.length > 768 * 1024) throw new Error("Terminal output exceeds the bounded replay size");
   const raw = atob(data);
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/** The screen snapshot is already text with SGR sequences; never base64. */
+export function encodeTerminalText(text: string): Uint8Array {
+  return new TextEncoder().encode(text);
 }

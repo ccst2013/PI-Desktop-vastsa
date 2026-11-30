@@ -14,6 +14,8 @@
 .ssh-phase { color: var(--ds-text-secondary); margin-right: 8px; }
 .ssh-phase.is-ready { color: var(--ds-text-primary); }
 .ssh-terminal-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-.ssh-terminal-viewport { flex: 1; min-height: 100px; min-width: 0; overflow: hidden; background: var(--ds-bg-primary); color: var(--ds-text-primary); border-radius: var(--radius-md); padding: 6px; font-family: var(--font-mono); font-size: var(--text-sm); }
+.ssh-terminal-viewport { flex: 1; min-height: 100px; min-width: 0; overflow: hidden; background: var(--ds-bg-primary); color: var(--ds-text-primary); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--text-sm); }
+.ssh-terminal-viewport .xterm { height: 100%; padding: 8px; }
+.ssh-terminal-viewport .xterm-viewport { background: transparent !important; scrollbar-gutter: stable; }
 .ssh-chat-environment { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: var(--ds-tile); }
 @media (max-width: 600px) { .ssh-connection-pair { grid-template-columns: 1fr; } }

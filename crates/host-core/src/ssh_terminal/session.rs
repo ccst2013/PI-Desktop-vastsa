@@ -138,6 +138,23 @@ impl Session {
         self.changed.notify_waiters();
     }
 
+    /**
+     * Rebuildable screen state for a (re)attaching view.
+     *
+     * History bytes are not a screen: the replay window is a bounded tail, so it
+     * can begin mid-line, mid-escape or mid-frame of a full-screen program and
+     * the client would render that fragment as current content. Exporting the
+     * parsed screen instead makes what the user sees independent of how many
+     * bytes were dropped, and keeps output frames applied after it consistent.
+     */
+    pub fn screen_snapshot(&self) -> (u16, u16, String) {
+        let (rows, cols) = self.screen.screen().size();
+        (
+            rows.get(),
+            cols.get(),
+            self.screen.screen().contents_formatted(),
+        )
+    }
     pub fn generation(&self, expected: &str) -> Result<()> {
         if self.snapshot.context.generation != expected {
             return Err(TerminalError::new(

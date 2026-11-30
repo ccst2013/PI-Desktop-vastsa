@@ -30,15 +30,32 @@ export function TerminalPanel({ sessionId }: { sessionId: string }) {
     let inputQueue: Promise<unknown> = Promise.resolve();
     current.current = null;
     setSnapshot(null); setError(""); setBusy(false);
-    const terminal = new Terminal({ cursorBlink: true, scrollback: 2500, allowProposedApi: false, disableStdin: true });
+    const terminal = new Terminal({
+      cursorBlink: true, scrollback: 5000, allowProposedApi: false, disableStdin: true,
+      // A monospace terminal needs an explicit rhythm; inheriting document line
+      // height is what made rows look uneven next to the frame.
+      lineHeight: 1.2, letterSpacing: 0, fontSize: 13,
+    });
     const fit = new FitAddon(); terminal.loadAddon(fit);
     if (element.current) terminal.open(element.current);
     const theme = () => {
       if (!element.current || !live) return;
       const style = getComputedStyle(element.current);
-      terminal.options.theme = { background: style.backgroundColor, foreground: style.color, cursor: style.color };
-      terminal.options.fontFamily = style.fontFamily;
-      terminal.options.fontSize = parseFloat(style.fontSize);
+      const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim();
+      terminal.options.fontFamily = mono || style.fontFamily;
+      const size = parseFloat(style.fontSize);
+      if (Number.isFinite(size) && size > 0) terminal.options.fontSize = size;
+      // Only the base colors were mapped, so ANSI output (ls, git, top) fell back
+      // to defaults whose contrast did not match the app's palette.
+      terminal.options.theme = {
+        background: style.backgroundColor, foreground: style.color, cursor: style.color,
+        selectionBackground: style.getPropertyValue("--ds-bg-hover")?.trim() || undefined,
+        black: "#1c1c1c", red: "#e05661", green: "#4fbf6f", yellow: "#d9a94f",
+        blue: "#5a9bd4", magenta: "#b478d6", cyan: "#4fb3bf", white: "#d8d8d8",
+        brightBlack: "#6b6b6b", brightRed: "#ff7b86", brightGreen: "#6fdd8b",
+        brightYellow: "#f0c674", brightBlue: "#7fb8ea", brightMagenta: "#cf9bea",
+        brightCyan: "#6fd3df", brightWhite: "#ffffff",
+      };
     };
     theme();
     const themeObserver = new MutationObserver(theme);
@@ -54,13 +71,16 @@ export function TerminalPanel({ sessionId }: { sessionId: string }) {
     const attach = async () => {
       const request = ++attachRevision;
       attaching = true;
+      // Fit before asking for state: the exported screen is sized by the Host
+      // PTY, and a mismatch between that size and this viewport is exactly what
+      // wraps and shifts lines. The Host adopts these dimensions instead.
+      if (element.current?.clientWidth) fit.fit();
       output.prepare();
       try {
-        const reply = await sshTerminalApi.attach(sessionId);
+        const reply = await sshTerminalApi.attach(sessionId, { rows: terminal.rows, cols: terminal.cols });
         if (!live || request !== attachRevision) return;
         if (current.current && reply.snapshot.generationSequence < current.current.generationSequence) return;
         output.attach(reply); apply(reply.snapshot); inputFailed = false;
-        if (element.current?.clientWidth) fit.fit();
       } catch (e) {
         if (live && request === attachRevision) setError(e instanceof Error ? e.message : t("error"));
       } finally { if (request === attachRevision) attaching = false; }

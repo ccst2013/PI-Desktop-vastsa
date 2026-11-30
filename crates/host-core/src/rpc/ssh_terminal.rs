@@ -294,9 +294,44 @@ pub(super) async fn handle(
             match method {
                 "sshTerminal.snapshot" => Ok(json!({"snapshot":s.snapshot})),
                 "sshTerminal.attach" => {
+                    // The view reports its fitted size first; adopt it so the
+                    // exported screen and the client agree on rows/cols.
+                    let requested = match (
+                        params.get("rows").and_then(Value::as_u64),
+                        params.get("cols").and_then(Value::as_u64),
+                    ) {
+                        (Some(rows), Some(cols)) => {
+                            Some(((rows.clamp(2, 300)) as u16, (cols.clamp(10, 500)) as u16))
+                        }
+                        _ => None,
+                    };
+                    if let Some((rows, cols)) = requested {
+                        if let Some(master) = &s.master {
+                            let _ = master.resize(portable_pty::PtySize {
+                                rows,
+                                cols,
+                                pixel_width: 0,
+                                pixel_height: 0,
+                            });
+                        }
+                        s.screen.set_size(
+                            std::num::NonZeroU16::new(rows).unwrap_or(std::num::NonZeroU16::MIN),
+                            std::num::NonZeroU16::new(cols).unwrap_or(std::num::NonZeroU16::MIN),
+                        );
+                    }
+                    let (rows, cols, screen) = s.screen_snapshot();
+                    // History is only a fallback for a screen that never parsed.
+                    // A tail of history is not a screen: it may start mid-line or
+                    // mid-frame, which is what produced scrambled rendering.
                     let bytes: Vec<u8> =
                         s.replay.iter().flat_map(|(_, data)| data.clone()).collect();
-                    Ok(json!({"snapshot":s.snapshot,"replay":B64.encode(&bytes)}))
+                    Ok(json!({
+                        "snapshot":s.snapshot,
+                        "screen":screen,
+                        "rows":rows,
+                        "cols":cols,
+                        "replay":B64.encode(&bytes),
+                    }))
                 }
                 "sshTerminal.input" => {
                     let data = params
