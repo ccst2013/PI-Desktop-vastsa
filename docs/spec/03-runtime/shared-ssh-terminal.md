@@ -119,6 +119,13 @@ Host independently refuses local tools and alternate workspace/file-batch/
 computer/background/plugin execution paths. Existing ordinary-chat Bash and
 pi-host behavior remain unchanged.
 
+Isolation answers, it never breaks a turn. Capability probes
+(`tools.fileBatchCapabilities`) report `supported:false` and cleanup for an
+already-registered batch stays reachable; only execution entry points are
+refused. A terminal session therefore skips local file-batch negotiation instead
+of failing before the provider request is sent. A refusal that does surface is
+reported as a local, non-retriable capability condition, not a provider fault.
+
 ## 7. Output, cancellation and resources
 
 PTY output is a combined stream. Renderer output/replay is base64 bytes with

@@ -103,9 +103,11 @@ async fn ssh_terminal_host_filters_and_rejects_local_execution_paths() {
             "CAPABILITY_UNAVAILABLE"
         );
     }
+    // Real method names. The previous list named a non-existent
+    // `tools.fileBatchCreate`, so this loop never exercised the batch guard.
     for method in [
         "tools.workspaceExecute",
-        "tools.fileBatchCreate",
+        "tools.fileBatchRegister",
         "computer.execute",
         "backgroundJobs.create",
         "backgroundContinuations.create",
@@ -140,6 +142,35 @@ async fn ssh_terminal_host_filters_and_rejects_local_execution_paths() {
         .as_str()
         .unwrap()
         .contains("shared"));
+}
+
+#[tokio::test]
+async fn ssh_terminal_capability_probes_answer_instead_of_failing_the_turn() {
+    let f = Fixture::new("auto").await;
+    // A bound session has no local file tools, so the probe must answer and the
+    // runtime must degrade instead of surfacing a turn-ending capability error.
+    let caps = f
+        .rpc(
+            "tools.fileBatchCapabilities",
+            json!({"sessionId": f.session_id}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(caps["version"], 1);
+    assert_eq!(caps["supported"], false, "{caps}");
+    // Batch registration stays refused: the probe answer must not become a grant.
+    assert_eq!(
+        f.rpc(
+            "tools.fileBatchRegister",
+            json!({"sessionId": f.session_id, "batchId": "b", "ordinal": 0,
+                "toolCallId": "c", "toolName": "Edit", "args": {}}),
+        )
+        .await
+        .unwrap_err()
+        .data
+        .unwrap()["errorCode"],
+        "CAPABILITY_UNAVAILABLE"
+    );
 }
 
 #[tokio::test]

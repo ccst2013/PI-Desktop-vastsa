@@ -9813,7 +9813,10 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     try {
       // Publish turn ownership before the first await. Status polling and Stop
       // must include capability negotiation, not observe a falsely idle turn.
-      await this.batchPlanner.negotiate(Boolean(this.remoteWorkspace));
+      // A terminal session exposes no local file tools either, so it must not
+      // negotiate local file batches: the probe would be refused by the Host's
+      // SSH-terminal isolation and fail the turn before the provider is reached.
+      await this.batchPlanner.negotiate(Boolean(this.remoteWorkspace) || Boolean(this.terminalShell));
       if (this.runCancelled || this.disposed) throw turnAbortedError("Turn aborted during Host capability negotiation");
       // The run context decides this turn's policy level, CompleteStage and
       // the stage brief, so it is applied before the tools are rebuilt.

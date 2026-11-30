@@ -661,6 +661,15 @@ export function classifyAgentError(err: unknown): ClassifiedAgentError {
     return result(ErrorCodes.HOST_UNAVAILABLE, true, { origin: "host" });
   }
 
+  // The Host refused a capability for this session's execution surface (for
+  // example local tools in an SSH terminal session). Nothing reached the
+  // provider, and re-sending cannot change a policy answer: report it as a
+  // local, non-retriable condition instead of a provider fault with a retry
+  // that reproduces the identical failure.
+  if (providerCode === "CAPABILITY_UNAVAILABLE") {
+    return result("CAPABILITY_UNAVAILABLE", false, { origin: "local" });
+  }
+
   // The adapter itself refuses how the request was built, so re-sending it
   // produces the identical failure. Probed before the status table so a status
   // some layer attached to the same message cannot re-arm the retry budget.

@@ -318,6 +318,18 @@ describe("classifyAgentError", () => {
       .toMatchObject({ code: "PROVIDER_ERROR", retriable: false });
   });
 
+  it("treats a Host capability refusal as local and non-retriable", () => {
+    const denial = Object.assign(
+      new Error("Local, plugin and MCP tools are unavailable in a SSH terminal session"),
+      { errorCode: "CAPABILITY_UNAVAILABLE" },
+    );
+    expect(classifyAgentError(denial)).toMatchObject({
+      code: "CAPABILITY_UNAVAILABLE",
+      retriable: false,
+      details: { origin: "local" },
+    });
+  });
+
   it.each([
     ["InvalidParameter: <400> InternalError.Algo.InvalidParameter: Repetitive tool calls detected in the conversation history.", "PROVIDER_ERROR", false, 400],
     ["InvalidParameter: <422> Invalid tool arguments.", "PROVIDER_ERROR", false, 422],

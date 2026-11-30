@@ -107,7 +107,14 @@ pub(super) async fn handle(
         .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
     let st = state.lock().await;
     if method == "tools.fileBatchCapabilities" {
-        let local = remote_tools::session_remote_workspace(&st, &action.session_id)?.is_none();
+        // A bound SSH terminal session has no local file tools, so it must not
+        // be told batches are supported: a later register would be refused and
+        // strand the caller. Report the real, non-executing answer.
+        let terminal = crate::ssh_terminal::storage::binding(&st.db, &action.session_id)
+            .map_err(ssh_terminal::error)?
+            .is_some();
+        let local =
+            !terminal && remote_tools::session_remote_workspace(&st, &action.session_id)?.is_none();
         return Ok(json!({"version":1,"supported":local}));
     }
     let result = match method {

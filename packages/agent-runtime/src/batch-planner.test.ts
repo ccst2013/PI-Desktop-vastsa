@@ -37,6 +37,17 @@ describe("Host file batch bindings", () => {
     expect(calls).toEqual([]);
   });
 
+  it("skips negotiation entirely when the session has no local file tools", async () => {
+    // An SSH terminal session exposes no local file tools, so the probe would
+    // reach an isolated execution surface and fail the turn before the provider.
+    const { planner, calls, register } = fixture();
+    await planner.negotiate(true);
+    await register({}, {});
+    expect(planner.supported).toBe(false);
+    expect(calls).toEqual([]);
+    expect(toolExecutionMode("Write", planner.supported)).toBe("sequential");
+  });
+
   it("only treats an unknown method as legacy, preserving real transport failures", async () => {
     const { planner, host } = fixture();
     host.call = vi.fn().mockRejectedValue(Object.assign(new Error("old Host"), { errorCode: "METHOD_NOT_FOUND" }));

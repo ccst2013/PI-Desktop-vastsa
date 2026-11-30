@@ -49,6 +49,7 @@
 - [21-image-generation.md](03-runtime/21-image-generation.md)
 - [22-config-sync.md](03-runtime/22-config-sync.md)
 - [svg-attachment-input.md](03-runtime/svg-attachment-input.md)
+- [shared-ssh-terminal.md](03-runtime/shared-ssh-terminal.md)
 
 ## 4. UX
 - [README.md](04-ux/README.md)
@@ -84,6 +85,7 @@
   - [e2e/plans-goals-automation.md](06-delivery/e2e/plans-goals-automation.md)
   - [e2e/ui-shell.md](06-delivery/e2e/ui-shell.md)
   - [e2e/live-and-remote.md](06-delivery/e2e/live-and-remote.md)
+  - [e2e/shared-ssh-terminal.md](06-delivery/e2e/shared-ssh-terminal.md)
 - [05-change-checklist.md](06-delivery/05-change-checklist.md)
 - [06-release-runbook.md](06-delivery/06-release-runbook.md)
 - [plugin-reviews-test-plan.md](06-delivery/plugin-reviews-test-plan.md)

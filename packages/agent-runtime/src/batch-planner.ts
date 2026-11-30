@@ -21,16 +21,22 @@ export class BatchPlanner {
 
   constructor(private host: RuntimeHost, private sessionId: string) {}
 
-  /** Capability belongs to the actual execution endpoint, never local stat. */
-  async negotiate(remote: boolean): Promise<void> {
+  /**
+   * Capability belongs to the actual execution endpoint, never local stat.
+   * `noLocalFileTools` is true for a session that has no local file tools at
+   * all (remote workspace or SSH terminal). Negotiating there used to send a
+   * probe into a session whose execution surface is isolated, which failed the
+   * whole turn before the provider was ever reached.
+   */
+  async negotiate(noLocalFileTools: boolean): Promise<void> {
     // A runtime is bound to one Host connection/configuration. Background
     // delegates must not switch lock protocols when a later prompt starts.
-    this.negotiation ??= this.loadCapabilities(remote);
+    this.negotiation ??= this.loadCapabilities(noLocalFileTools);
     await this.negotiation;
   }
 
-  private async loadCapabilities(remote: boolean): Promise<void> {
-    if (remote) return;
+  private async loadCapabilities(noLocalFileTools: boolean): Promise<void> {
+    if (noLocalFileTools) return;
     let response: unknown;
     try {
       response = await this.host.call("tools.fileBatchCapabilities", { sessionId: this.sessionId });

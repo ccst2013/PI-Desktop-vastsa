@@ -26,13 +26,23 @@ pub(super) async fn route(
             }
         }
     }
+    // Only execution surfaces are isolated here. Capability probes and batch
+    // cleanup must stay reachable: a probe answers "unsupported" instead of
+    // failing the turn, and a cleanup still releases a batch this session
+    // already owns. Otherwise a bound session cannot even start a turn.
     if method == "tools.execute"
         || method == "tools.workspaceExecute"
-        || method.starts_with("tools.fileBatch")
+        || method == "plugins.execute"
         || method.starts_with("computer.")
         || method.starts_with("backgroundJobs.")
         || method.starts_with("backgroundContinuations.")
-        || method == "plugins.execute"
+        || matches!(
+            method,
+            "tools.fileBatchRegister"
+                | "tools.fileBatchSeal"
+                | "tools.fileBatchClose"
+                | "tools.fileBatchAbandon"
+        )
     {
         let session_id = params
             .get("sessionId")
@@ -56,6 +66,24 @@ pub(super) async fn route(
                     "CAPABILITY_UNAVAILABLE",
                 ))
             });
+        }
+    }
+    if method == "tools.fileBatchCapabilities" {
+        // Answered here, before dispatch, so a bound session gets an explicit
+        // "unsupported" rather than an execution-style refusal.
+        let session_id = params
+            .get("sessionId")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let bound = {
+            let st = state.lock().await;
+            match crate::ssh_terminal::storage::binding(&st.db, session_id) {
+                Ok(binding) => binding.is_some(),
+                Err(error) => return Some(Err(ssh_terminal::error(error))),
+            }
+        };
+        if bound {
+            return Some(Ok(json!({"version": 1, "supported": false})));
         }
     }
     if method.starts_with("sshTerminal.") {
