@@ -60,6 +60,12 @@ const HOST_PROXY_ALLOWED = new Set([
   "tools.fileBatchAbandon",
   "tools.fileBatchClose",
   "tools.abort",
+  // The terminal-bound runtime captures the Host snapshot (phase/frames/stamp)
+  // before model generation. Without this the proxy refuses the probe, the
+  // runtime reads "terminal unavailable", and the Agent claims it cannot reach a
+  // Shell that the visible panel is happily using. Read-only by design: input,
+  // open and interrupt stay renderer-only.
+  "sshTerminal.snapshot",
   "tools.list",
   "session.get",
   "session.appendMessage",

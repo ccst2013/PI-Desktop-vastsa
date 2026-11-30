@@ -53,20 +53,38 @@ pub fn bootstrap_payload() -> String {
     format!("{}\n", hex::encode(init_source()))
 }
 
+/// Provider tool-call ids are opaque: Anthropic sends `toolu_...`, OpenAI-style
+/// gateways send `call_...`, and others use `:`, `.` or `/`. The id is only ever
+/// shell-quoted and echoed back, so the safe requirement is "non-empty, bounded,
+/// printable, no whitespace" - not an alphanumeric-only alphabet that silently
+/// rejects legitimate calls.
+fn valid_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 128 && !id.chars().any(|ch| ch.is_control() || ch.is_whitespace())
+}
+
 pub fn command(id: &str, command: &str) -> Result<String> {
-    if command.is_empty()
-        || command.len() > 24_000
-        || command
-            .chars()
-            .any(|ch| ch.is_control() && ch != '\n' && ch != '\t')
-        || id.len() > 128
-        || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    if command.is_empty() || command.len() > 24_000 {
+        return Err(TerminalError::new(
+            "INVALID_PARAMS",
+            "Command must be non-empty and within 24000 bytes",
+        ));
+    }
+    if command
+        .chars()
+        .any(|ch| ch.is_control() && ch != '\n' && ch != '\t')
     {
         return Err(TerminalError::new(
             "INVALID_PARAMS",
             "Command must be bounded text without terminal control characters",
         ));
     }
+    if !valid_id(id) {
+        return Err(TerminalError::new(
+            "INVALID_PARAMS",
+            "Tool call id must be non-empty, at most 128 printable characters, without whitespace",
+        ));
+    }
+    // The caller appends the line terminator; a newline here would submit twice.
     Ok(format!("__aie_run {} {}", quote(id), hex::encode(command)))
 }
 
@@ -79,5 +97,24 @@ mod tests {
         assert!(command("id", "echo \u{1b}[A").is_err());
         assert!(!command("id", "echo ok").unwrap().contains('\n'));
         assert!(!attach("token").contains('\n'));
+    }
+
+    #[test]
+    fn opaque_provider_tool_call_ids_are_accepted() {
+        // Anthropic and OpenAI-style gateways both use separators the old
+        // alphanumeric-only rule rejected, which refused every real call.
+        for id in [
+            "toolu_f6366167798642f09735819c",
+            "call_abc123",
+            "toolu_01XYZ-9",
+            "openai.call:1",
+        ] {
+            assert!(command(id, "printf ok").is_ok(), "{id}");
+        }
+        for id in ["", "has space", "line\nbreak", &"x".repeat(129)] {
+            assert!(command(id, "printf ok").is_err(), "{id:?}");
+        }
+        // The escaped id cannot break out of its quoting.
+        assert!(command("a'b", "printf ok").is_ok());
     }
 }

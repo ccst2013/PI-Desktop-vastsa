@@ -44,3 +44,21 @@ it("allows session job methods but denies global desktop process access", async 
     await expect(sidecar.call("probe", { method: `backgroundTasks.${method}`, params: { id: "foreign" } })).rejects.toMatchObject({ code: -32601 });
   }
 });
+
+it("lets the terminal-bound runtime read its Host snapshot but nothing else in the terminal surface", async () => {
+  // The Agent captured no terminal state and told the user it could not reach a
+  // Shell the panel was already using, because this probe was proxied-denied.
+  sidecar = new AgentSidecar({ launch: { command: process.execPath, args: ["-e", source] }, onStderr: () => {} });
+  const calls: Array<{ method: string; params: unknown }> = [];
+  sidecar.setHost({
+    call: async <T>(method: string, params?: unknown) => { calls.push({ method, params }); return { snapshot: { phase: "ready" } } as T; },
+    onNotification: () => () => {}, onExit: () => () => {},
+  });
+  await expect(sidecar.call("probe", { method: "sshTerminal.snapshot", params: { sessionId: "s" } })).resolves.toEqual({ snapshot: { phase: "ready" } });
+  expect(calls.at(-1)).toEqual({ method: "sshTerminal.snapshot", params: { sessionId: "s" } });
+  // Input, open and interrupt stay renderer-only: the Agent must never drive the PTY here.
+  for (const method of ["sshTerminal.input", "sshTerminal.open", "sshTerminal.interrupt", "sshTerminal.close"]) {
+    await expect(sidecar.call("probe", { method, params: {} })).rejects.toMatchObject({ code: -32601 });
+  }
+  expect(calls).toHaveLength(1);
+});

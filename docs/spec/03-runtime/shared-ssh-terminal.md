@@ -111,6 +111,14 @@ Approval shows the saved entry and current frames. Tool/session grants do not
 silently authorize another target; ask/accept-edits request a current approval,
 while explicit auto remains governed by the Host's permission mode.
 
+The tool-call id accepted here is the provider's opaque identifier, not a
+Host-chosen name: Anthropic sends `toolu_...`, OpenAI-style gateways send
+`call_...`, and others use `:`, `.` or `/`. It is only shell-quoted and echoed
+back, so the requirement is "non-empty, at most 128 printable characters, no
+whitespace" rather than an alphanumeric-only alphabet. An over-strict alphabet
+rejects every real call before the Shell is reached and reads to the user as a
+broken terminal.
+
 Terminal-bound Runtime offers only TerminalShell and local conversation controls
 (asktool/new_context). It does not launch local MCP, extensions or subagents, or
 load local execution-workspace instructions. Local Bash, file tools, browser,
@@ -125,6 +133,14 @@ already-registered batch stays reachable; only execution entry points are
 refused. A terminal session therefore skips local file-batch negotiation instead
 of failing before the provider request is sent. A refusal that does surface is
 reported as a local, non-retriable capability condition, not a provider fault.
+
+The Agent sidecar reaches Host methods through a strict proxy allowlist, so the
+terminal surface is separate from the renderer's own IPC. `sshTerminal.snapshot`
+is allowed there because the runtime reads phase/frames/stamp before model
+generation; `input`, `open`, `interrupt` and `close` are not, so the Agent can
+observe the terminal but never drive the PTY directly. A missing read entry is a
+proxy defect, not a disconnected terminal: the snapshot is the single source of
+truth for "may I execute here".
 
 ## 7. Output, cancellation and resources
 
